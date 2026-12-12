@@ -21,8 +21,12 @@ export function Navbar({ currentChild, onOpenParents, onSoundToggle, isMuted, on
         title="Voltar para a Página Inicial"
         className="nav-logo"
       >
-        <div className="nav-logo-icon">
-          🎈
+        <div className="nav-logo-icon" style={{ overflow: 'hidden', padding: 0 }}>
+          <img
+            src="/icon-512.png"
+            alt="Minha Turminha"
+            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+          />
         </div>
         <div style={{ minWidth: 0 }}>
           <h1 className="nav-title">
@@ -77,7 +81,7 @@ export function Navbar({ currentChild, onOpenParents, onSoundToggle, isMuted, on
               background: 'linear-gradient(135deg, #f59e0b 0%, #ea580c 100%)',
               color: '#fff'
             }}
-            title="Desbloquear todos os 18 jogos por R$ 9,90 (Vitalício)"
+            title="Desbloquear todos os 24 jogos por R$ 9,90 (Vitalício)"
           >
             <Crown size={16} />
             <span className="nav-pais-text">PRO</span>

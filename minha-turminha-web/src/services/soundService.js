@@ -21,10 +21,50 @@ class SoundService {
 
   setMuted(isMuted) {
     this.muted = isMuted;
+    if (isMuted) {
+      this.stopSpeaking();
+    }
   }
 
   isMuted() {
     return this.muted;
+  }
+
+  // Narração amigável em Português (Brasil) via Web Speech API para jogos de alfabetização
+  speak(text, rate = 0.88) {
+    if (this.muted || !text) return;
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(String(text));
+      utterance.lang = 'pt-BR';
+      utterance.rate = rate;
+      utterance.pitch = 1.1;
+
+      const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+      if (voices && voices.length > 0) {
+        const ptBrVoice =
+          voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('pt-br')) ||
+          voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('pt'));
+        if (ptBrVoice) {
+          utterance.voice = ptBrVoice;
+        }
+      }
+
+      window.speechSynthesis.speak(utterance);
+    } catch (_) {}
+  }
+
+  stopSpeaking() {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+    } catch (_) {}
+  }
+
+  playWin() {
+    this.playFanfare();
   }
 
   // Toque suave ao virar carta ou clicar em botão

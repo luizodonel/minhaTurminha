@@ -19,6 +19,12 @@ import { SudokuKidsGame } from './components/SudokuKidsGame';
 import { BalanceScaleGame } from './components/BalanceScaleGame';
 import { MatrixAssociationGame } from './components/MatrixAssociationGame';
 import { CauseAndEffectGame } from './components/CauseAndEffectGame';
+import { GuessLetterGame } from './components/GuessLetterGame';
+import { VowelHuntGame } from './components/VowelHuntGame';
+import { SyllableBuilderGame } from './components/SyllableBuilderGame';
+import { LetterTracingGame } from './components/LetterTracingGame';
+import { AlphabetTrainGame } from './components/AlphabetTrainGame';
+import { RhymingWordsGame } from './components/RhymingWordsGame';
 import { ParentModal } from './components/ParentModal';
 import { ProUpgradeModal } from './components/ProUpgradeModal';
 import { api } from './services/api';
@@ -287,6 +293,60 @@ export default function App() {
         {activeGame === 'causa-efeito' && (
           <CauseAndEffectGame
             key={`${currentChild?.id}-${photosVersion}`}
+            currentChild={currentChild}
+            onBack={() => setActiveGame(null)}
+          />
+        )}
+
+        {/* 19. Adivinhe a Letra! (Alfabetização PRO) */}
+        {activeGame === 'adivinhe-letra' && (
+          <GuessLetterGame
+            key={`${currentChild?.id}-adivinhe-letra`}
+            currentChild={currentChild}
+            onBack={() => setActiveGame(null)}
+          />
+        )}
+
+        {/* 20. Caça às Vogais (Alfabetização PRO) */}
+        {activeGame === 'caca-vogais' && (
+          <VowelHuntGame
+            key={`${currentChild?.id}-caca-vogais`}
+            currentChild={currentChild}
+            onBack={() => setActiveGame(null)}
+          />
+        )}
+
+        {/* 21. Fábrica de Sílabas (Alfabetização PRO) */}
+        {activeGame === 'fabrica-silabas' && (
+          <SyllableBuilderGame
+            key={`${currentChild?.id}-fabrica-silabas`}
+            currentChild={currentChild}
+            onBack={() => setActiveGame(null)}
+          />
+        )}
+
+        {/* 22. Traçado Mágico A-Z (Alfabetização PRO) */}
+        {activeGame === 'tracado-letras' && (
+          <LetterTracingGame
+            key={`${currentChild?.id}-tracado-letras`}
+            currentChild={currentChild}
+            onBack={() => setActiveGame(null)}
+          />
+        )}
+
+        {/* 23. Trem do Alfabeto (Alfabetização PRO) */}
+        {activeGame === 'trem-alfabeto' && (
+          <AlphabetTrainGame
+            key={`${currentChild?.id}-trem-alfabeto`}
+            currentChild={currentChild}
+            onBack={() => setActiveGame(null)}
+          />
+        )}
+
+        {/* 24. Rimas Divertidas (Alfabetização PRO) */}
+        {activeGame === 'rimas-divertidas' && (
+          <RhymingWordsGame
+            key={`${currentChild?.id}-rimas-divertidas`}
             currentChild={currentChild}
             onBack={() => setActiveGame(null)}
           />

@@ -9,13 +9,76 @@ export function GameSelector({ onSelectGame, currentChild, isPro = false, onOpen
   const categories = [
     { id: 'todos', label: '🌟 Todos os Jogos' },
     { id: 'gratis', label: '🎁 Jogos Grátis (4)' },
+    { id: 'alfabetizacao', label: '📚 Alfabetização (7)' },
     { id: 'logica', label: '🧩 Raciocínio & Lógica' },
     { id: 'percepcao', label: '🔍 Descoberta' },
     { id: 'agilidade', label: '🫧 Agilidade & Sons' },
-    { id: 'criatividade', label: '🎨 Criatividade & Letras' }
+    { id: 'criatividade', label: '🎨 Criatividade' }
   ];
 
   const games = [
+    // Alfabetização & Letras (Novos Jogos PRO!)
+    {
+      id: 'adivinhe-letra',
+      category: 'alfabetizacao',
+      title: 'Adivinhe a Letra!',
+      subtitle: 'Veja a letra ou ouça o som e descubra qual é a letra certa!',
+      badge: 'Novo! 🔤',
+      icon: '🔤',
+      bgGradient: 'linear-gradient(135deg, #fecaca 0%, #ef4444 100%)',
+      btnColor: '#dc2626'
+    },
+    {
+      id: 'caca-vogais',
+      category: 'alfabetizacao',
+      title: 'Caça às Vogais',
+      subtitle: 'Complete as palavrinhas com as vogais A, E, I, O e U!',
+      badge: 'Vogais 🌈',
+      icon: '🌈',
+      bgGradient: 'linear-gradient(135deg, #a7f3d0 0%, #10b981 100%)',
+      btnColor: '#059669'
+    },
+    {
+      id: 'fabrica-silabas',
+      category: 'alfabetizacao',
+      title: 'Fábrica de Sílabas',
+      subtitle: 'Junte os bloquinhos de sílabas falantes para formar palavras!',
+      badge: 'Sílabas 🧱',
+      icon: '🧱',
+      bgGradient: 'linear-gradient(135deg, #fed7aa 0%, #ea580c 100%)',
+      btnColor: '#ea580c'
+    },
+    {
+      id: 'tracado-letras',
+      category: 'alfabetizacao',
+      title: 'Traçado Mágico (A–Z)',
+      subtitle: 'Passe o dedinho sobre as letras pontilhadas com pincel arco-íris!',
+      badge: 'Escrita ✏️',
+      icon: '✏️',
+      bgGradient: 'linear-gradient(135deg, #ddd6fe 0%, #7c3aed 100%)',
+      btnColor: '#6d28d9'
+    },
+    {
+      id: 'trem-alfabeto',
+      category: 'alfabetizacao',
+      title: 'Trem do Alfabeto',
+      subtitle: 'Complete os vagões que faltam na ordem certa de A até Z!',
+      badge: 'Ordem ABC 🚂',
+      icon: '🚂',
+      bgGradient: 'linear-gradient(135deg, #bae6fd 0%, #0284c7 100%)',
+      btnColor: '#0284c7'
+    },
+    {
+      id: 'rimas-divertidas',
+      category: 'alfabetizacao',
+      title: 'Rimas Divertidas',
+      subtitle: 'Ouça as palavras e ache qual desenho termina com o mesmo som!',
+      badge: 'Rimas 🎵',
+      icon: '🎵',
+      bgGradient: 'linear-gradient(135deg, #fbcfe8 0%, #db2777 100%)',
+      btnColor: '#db2777'
+    },
+
     // 0. Raciocínio Lógico & Dedução
     {
       id: 'labirinto',
@@ -155,11 +218,11 @@ export function GameSelector({ onSelectGame, currentChild, isPro = false, onOpen
     // 3. Raciocínio, Linguagem & Criatividade
     {
       id: 'soletrando',
-      category: 'criatividade',
+      category: 'alfabetizacao',
       title: 'Soletrando com Fotos',
       subtitle: 'Descubra as letras grandiosas e forme o nome da foto!',
       badge: 'Alfabeto 🔤',
-      icon: '🔤',
+      icon: '📝',
       bgGradient: 'linear-gradient(135deg, #fef08a 0%, #f59e0b 100%)',
       btnColor: '#d97706'
     },
@@ -287,10 +350,10 @@ export function GameSelector({ onSelectGame, currentChild, isPro = false, onOpen
             </div>
             <div>
               <div style={{ fontWeight: 800, color: '#0f172a', fontSize: '1.05rem', fontFamily: 'var(--font-display)' }}>
-                Desbloqueie todos os 18 jogos na Versão PRO Vitalícia!
+                Desbloqueie todos os {games.length} jogos na Versão PRO Vitalícia!
               </div>
               <div style={{ fontSize: '0.85rem', color: '#b45309', fontWeight: 600 }}>
-                4 jogos grátis liberados • Libere +14 jogos educativos por apenas <strong>{PRO_PRICE_LABEL}</strong> (pagamento único)
+                4 jogos grátis liberados • Libere +{games.length - FREE_GAME_IDS.length} jogos (incluindo Alfabetização!) por apenas <strong>{PRO_PRICE_LABEL}</strong> (pagamento único)
               </div>
             </div>
           </div>

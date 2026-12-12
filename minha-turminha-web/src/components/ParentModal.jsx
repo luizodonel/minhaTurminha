@@ -625,8 +625,8 @@ export function ParentModal({
                     </div>
                     <div style={{ fontSize: '0.75rem', color: '#475569' }}>
                       {isPro
-                        ? 'Todos os 18 jogos educativos estão liberados neste aparelho!'
-                        : 'Desbloqueie todos os 18 jogos educativos por apenas R$ 9,90 (pagamento único).'}
+                        ? 'Todos os 24 jogos educativos estão liberados neste aparelho!'
+                        : 'Desbloqueie todos os 24 jogos educativos (incluindo Alfabetização) por apenas R$ 9,90 (pagamento único).'}
                     </div>
                   </div>
                   {!isPro && (

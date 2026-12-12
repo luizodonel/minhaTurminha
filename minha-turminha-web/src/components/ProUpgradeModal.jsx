@@ -291,7 +291,7 @@ export function ProUpgradeModal({
               </span>
 
               <h3 style={{ fontSize: '1.3rem', color: '#0f172a', fontFamily: 'var(--font-display)', marginBottom: '0.25rem' }}>
-                Libere Todos os 18 Jogos para Sempre!
+                Libere Todos os 24 Jogos para Sempre!
               </h3>
 
               <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: '0.5rem', margin: '0.5rem 0' }}>
@@ -311,11 +311,11 @@ export function ProUpgradeModal({
             {/* Lista de Benefícios */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', marginBottom: '1.25rem', padding: '0 0.25rem' }}>
               {[
-                'Acesso vitalício a todos os 18 jogos educativos (+14 jogos exclusivos)',
-                'Quebra-Cabeça, Sudoku Infantil, Soletrando, Sombras, Fantasias e mais',
+                'Acesso vitalício a todos os 24 jogos educativos (+20 jogos exclusivos)',
+                'Pacote Completo de Alfabetização: Adivinhe a Letra, Vogais, Sílabas, Traçado A–Z, Trem ABC e Rimas',
+                'Quebra-Cabeça, Sudoku Infantil, Soletrando com Fotos, Sombras, Fantasias e mais',
                 'Fotos e perfis de crianças ilimitados para toda a família',
-                '100% seguro para crianças e livre de propagandas',
-                'Vinculado ao código do seu aparelho para restaurar quando quiser'
+                '100% seguro para crianças e livre de propagandas'
               ].map((benefit, idx) => (
                 <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.85rem', color: '#334155', fontWeight: 600 }}>
                   <CheckCircle2 size={17} color="#10b981" style={{ flexShrink: 0, marginTop: '1px' }} />
