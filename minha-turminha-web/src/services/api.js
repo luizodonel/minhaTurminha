@@ -1,6 +1,6 @@
 // Client API Service com Local-First Instantâneo, Isolamento por Dispositivo (X-Device-Id) e Timeouts Seguros
 
-export const APP_VERSION = '1.0.8';
+export const APP_VERSION = '1.0.9';
 
 const isCapacitorNative =
   typeof window !== 'undefined' &&
