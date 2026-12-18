@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Crown, CheckCircle2, Sparkles, ShieldCheck } from 'lucide-react';
 import { api, PRO_PRICE_LABEL } from '../services/api';
 import { soundService } from '../services/soundService';
+import { analyticsService } from '../services/analyticsService';
 
 export function ProUpgradeModal({
   isOpen,
@@ -35,6 +36,9 @@ export function ProUpgradeModal({
       if (detail.success) {
         try {
           await api.ativarPro(detail.purchaseToken || `PLAYSTORE_990_${Date.now()}`);
+          analyticsService.track('pro_purchased', {
+            gameId: selectedLockedGame?.id || 'banner'
+          });
           soundService.playWin();
           setProcessing(false);
           if (onProActivated) {
@@ -46,6 +50,9 @@ export function ProUpgradeModal({
           setBillingError('Compra aprovada! Reinicie o aplicativo se os jogos não abrirem.');
         }
       } else {
+        analyticsService.track('pro_purchase_cancelled', {
+          reason: detail.error || 'cancelled'
+        });
         soundService.playBoop();
         setProcessing(false);
         setBillingError(detail.error || 'Pagamento não concluído na Google Play Store.');
@@ -64,6 +71,9 @@ export function ProUpgradeModal({
       soundService.playSuccess();
       setUnlockedGate(true);
       setMathError(false);
+      analyticsService.track('pro_gate_unlocked', {
+        gameId: selectedLockedGame?.id || 'banner'
+      });
     } else {
       soundService.playBoop();
       setMathError(true);
@@ -76,6 +86,9 @@ export function ProUpgradeModal({
     setProcessing(true);
     setBillingError('');
     soundService.playPop();
+    analyticsService.track('pro_purchase_started', {
+      gameId: selectedLockedGame?.id || 'banner'
+    });
 
     // 1. Ponte Nativa Android Google Play BillingClient (Capacitor WebView)
     if (typeof window !== 'undefined' && window.AndroidPlayBilling && typeof window.AndroidPlayBilling.startPurchase === 'function') {
@@ -311,11 +324,11 @@ export function ProUpgradeModal({
             {/* Lista de Benefícios */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', marginBottom: '1.25rem', padding: '0 0.25rem' }}>
               {[
-                'Acesso vitalício a todos os 24 jogos educativos (+20 jogos exclusivos)',
+                'Remove imediatamente todos os anúncios para sempre',
+                'Acesso vitalício a todos os 24 jogos educativos (todos os 18 jogos PRO liberados sempre)',
                 'Pacote Completo de Alfabetização: Adivinhe a Letra, Vogais, Sílabas, Traçado A–Z, Trem ABC e Rimas',
-                'Quebra-Cabeça, Sudoku Infantil, Soletrando com Fotos, Sombras, Fantasias e mais',
-                'Fotos e perfis de crianças ilimitados para toda a família',
-                '100% seguro para crianças e livre de propagandas'
+                'Sudoku Infantil, Soletrando com Fotos, Labirinto, Sombras, Fantasias e mais',
+                'Fotos e perfis de crianças ilimitados para toda a família'
               ].map((benefit, idx) => (
                 <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.85rem', color: '#334155', fontWeight: 600 }}>
                   <CheckCircle2 size={17} color="#10b981" style={{ flexShrink: 0, marginTop: '1px' }} />

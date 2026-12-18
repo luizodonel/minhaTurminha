@@ -184,13 +184,23 @@ h1, h2, h3, h4, .font-display {
   border-radius: 4px;
 }
 
-/* Navbar Responsiva */
+/* Animação suave para selo do Jogo Grátis do Dia */
+@keyframes dailyPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+.daily-badge-pulse {
+  animation: dailyPulse 2.2s infinite ease-in-out;
+}
+
+/* Navbar Responsiva com suporte a Safe Area (Android 15/16 Edge-to-Edge e iOS) */
 .nav-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.85rem 1.5rem;
-  background: rgba(255, 255, 255, 0.9);
+  padding: calc(0.75rem + env(safe-area-inset-top, 0px)) 1.5rem 0.75rem 1.5rem;
+  background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(10px);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
   position: sticky;
@@ -279,24 +289,24 @@ h1, h2, h3, h4, .font-display {
 /* Otimizações Específicas para Celular (Mobile) */
 @media (max-width: 640px) {
   .nav-header {
-    padding: 0.5rem 0.65rem !important;
+    padding: calc(0.5rem + env(safe-area-inset-top, 0px)) 0.65rem 0.5rem 0.65rem !important;
   }
   .nav-logo {
-    gap: 0.5rem !important;
+    gap: 0.45rem !important;
   }
   .nav-logo-icon {
-    width: 36px !important;
-    height: 36px !important;
-    font-size: 1.25rem !important;
+    width: 34px !important;
+    height: 34px !important;
+    font-size: 1.2rem !important;
   }
   .nav-title {
-    font-size: 1.15rem !important;
+    font-size: 1.05rem !important;
   }
   .nav-subtitle {
     display: none !important;
   }
   .nav-controls {
-    gap: 0.4rem !important;
+    gap: 0.35rem !important;
   }
   .nav-child-pill {
     padding: 0.25rem 0.45rem !important;
@@ -308,15 +318,20 @@ h1, h2, h3, h4, .font-display {
     width: 36px !important;
     height: 36px !important;
   }
-  .nav-pais-text {
+  .nav-pro-text {
     display: none !important;
   }
-  .nav-pais-btn {
+  .nav-pro-btn {
     width: 36px !important;
     height: 36px !important;
     padding: 0 !important;
     border-radius: 50% !important;
     justify-content: center !important;
+  }
+  .nav-pais-btn {
+    padding: 0.42rem 0.65rem !important;
+    font-size: 0.78rem !important;
+    border-radius: 9999px !important;
   }
   .modal-overlay {
     padding: 0.5rem !important;

@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { X, Lock, Check, Upload, Trash2, Users, Sliders, Image as ImageIcon, Copy, KeyRound } from 'lucide-react';
+import { X, Lock, Check, Upload, Trash2, Users, Sliders, Image as ImageIcon, Copy, KeyRound, Bell, Star } from 'lucide-react';
 import { api, getDeviceId, setDeviceId } from '../services/api';
 import { soundService } from '../services/soundService';
+import { nativeBridge } from '../services/nativeBridge';
+import { analyticsService } from '../services/analyticsService';
+import { retentionService } from '../services/retentionService';
 
 export function ParentModal({
   isOpen,
@@ -11,18 +14,22 @@ export function ParentModal({
   difficulty,
   onDifficultyChange,
   onPhotosUpdated,
+  onPhotoUploaded,
   isPro = false,
-  onOpenProModal
+  onOpenProModal,
+  initialTab = 'fotos'
 }) {
   const [unlocked, setUnlocked] = useState(false);
   const [mathQuestion, setMathQuestion] = useState({ a: 3, b: 4, ans: 7 });
   const [mathInput, setMathInput] = useState('');
   const [mathError, setMathError] = useState(false);
 
-  const [activeTab, setActiveTab] = useState('fotos'); // 'fotos', 'criancas', 'config'
+  const [activeTab, setActiveTab] = useState(initialTab); // 'fotos', 'criancas', 'config'
   const [fotos, setFotos] = useState([]);
   const [criancas, setCriancas] = useState([]);
   const [uploading, setUploading] = useState(false);
+  const [reminderEnabled, setReminderEnabled] = useState(() => nativeBridge.isDailyReminderEnabled());
+  const [reviewFeedback, setReviewFeedback] = useState('');
 
   // Form de nova foto
   const [novoRotulo, setNovoRotulo] = useState('');
@@ -44,8 +51,11 @@ export function ParentModal({
       setUnlocked(false);
       setMathInput('');
       setMathError(false);
+      setActiveTab(initialTab || 'fotos');
+      setReminderEnabled(nativeBridge.isDailyReminderEnabled());
+      setReviewFeedback('');
     }
-  }, [isOpen]);
+  }, [isOpen, initialTab]);
 
   // Carrega dados quando desbloqueado
   useEffect(() => {
@@ -106,10 +116,12 @@ export function ParentModal({
 
     try {
       const childId = currentChild.id;
+      const hadRealBefore = fotos.some((f) => !f.isDemo);
       await api.uploadFoto(childId, novoRotulo.trim(), novaCategoria, file);
       setNovoRotulo('');
       await loadData();
       if (onPhotosUpdated) onPhotosUpdated();
+      if (onPhotoUploaded) onPhotoUploaded(!hadRealBefore);
     } catch (_) {
     } finally {
       setUploading(false);
@@ -621,12 +633,12 @@ export function ParentModal({
                 }}>
                   <div>
                     <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#0f172a' }}>
-                      {isPro ? '👑 Minha Turminha PRO Vitalício Ativo' : '🎁 Plano Atual: Gratuito (4 Jogos)'}
+                      {isPro ? '👑 Minha Turminha PRO Vitalício Ativo' : '🎁 Plano Atual: Gratuito (6 Jogos + 1 Surpresa/Dia)'}
                     </div>
                     <div style={{ fontSize: '0.75rem', color: '#475569' }}>
                       {isPro
                         ? 'Todos os 24 jogos educativos estão liberados neste aparelho!'
-                        : 'Desbloqueie todos os 24 jogos educativos (incluindo Alfabetização) por apenas R$ 9,90 (pagamento único).'}
+                        : 'Desbloqueie todos os 24 jogos educativos (incluindo Alfabetização) sem anúncios por R$ 9,90 (pagamento único).'}
                     </div>
                   </div>
                   {!isPro && (
@@ -679,6 +691,101 @@ export function ParentModal({
                       <div style={{ fontSize: '0.7rem', color: '#64748b' }}>{lvl.desc}</div>
                     </div>
                   ))}
+                </div>
+
+                {/* Lembrete Local Gentil (100% compatível com Política de Famílias — opt-in dos pais) */}
+                <div style={{
+                  background: '#ecfdf5',
+                  border: '2px solid #a7f3d0',
+                  borderRadius: '1rem',
+                  padding: '0.85rem 1rem',
+                  marginBottom: '1rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.75rem'
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.55rem' }}>
+                    <Bell size={18} color="#059669" style={{ flexShrink: 0, marginTop: '2px' }} />
+                    <div>
+                      <div style={{ fontWeight: 800, fontSize: '0.88rem', color: '#0f172a' }}>
+                        Lembrete do Jogo Grátis do Dia
+                      </div>
+                      <div style={{ fontSize: '0.74rem', color: '#475569', lineHeight: 1.35 }}>
+                        Aviso local gentil no aparelho se ficarem 2 dias sem brincar (sem coleta de dados).
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !reminderEnabled;
+                      soundService.playPop();
+                      setReminderEnabled(next);
+                      nativeBridge.setDailyReminderEnabled(next);
+                      analyticsService.track('reminder_toggled', { enabled: next });
+                    }}
+                    className="kid-btn"
+                    style={{
+                      background: reminderEnabled ? '#10b981' : '#cbd5e1',
+                      color: '#fff',
+                      padding: '0.4rem 0.85rem',
+                      fontSize: '0.78rem',
+                      boxShadow: 'none',
+                      flexShrink: 0
+                    }}
+                  >
+                    {reminderEnabled ? 'Ativo ✓' : 'Ativar'}
+                  </button>
+                </div>
+
+                {/* Avaliar na Google Play Store (In-App Review nativo) */}
+                <div style={{
+                  background: '#fffbeb',
+                  border: '2px solid #fde68a',
+                  borderRadius: '1rem',
+                  padding: '0.85rem 1rem',
+                  marginBottom: '1rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.75rem',
+                  flexWrap: 'wrap'
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flex: '1 1 180px' }}>
+                    <Star size={18} fill="#f59e0b" color="#f59e0b" style={{ flexShrink: 0 }} />
+                    <div>
+                      <div style={{ fontWeight: 800, fontSize: '0.88rem', color: '#0f172a' }}>
+                        Avaliar o Minha Turminha
+                      </div>
+                      <div style={{ fontSize: '0.74rem', color: '#92400e' }}>
+                        {reviewFeedback || 'Sua avaliação ajuda outras famílias na Play Store!'}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.playSparkle();
+                      retentionService.markReviewPrompted();
+                      analyticsService.track('review_prompt_shown', { source: 'parent_modal' });
+                      const triggeredNative = nativeBridge.requestInAppReview();
+                      if (!triggeredNative) {
+                        nativeBridge.openPlayStoreListing();
+                      }
+                      setReviewFeedback('Obrigado por avaliar o Minha Turminha! 💛');
+                    }}
+                    className="kid-btn"
+                    style={{
+                      background: '#f59e0b',
+                      color: '#fff',
+                      padding: '0.45rem 0.85rem',
+                      fontSize: '0.78rem',
+                      boxShadow: 'none'
+                    }}
+                  >
+                    Dar 5 Estrelas ⭐
+                  </button>
                 </div>
 
                 {/* Código de Isolamento / Backup do Aparelho */}

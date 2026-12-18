@@ -64,7 +64,55 @@ class SoundService {
   }
 
   playWin() {
-    this.playFanfare();
+    this._playFanfareAudio();
+  }
+
+  // Fanfarra festiva de vitória ao completar o jogo (também notifica o sistema de recompensas)
+  playFanfare() {
+    if (typeof window !== 'undefined') {
+      const now = Date.now();
+      if (!this._lastVictoryDispatch || now - this._lastVictoryDispatch > 3000) {
+        this._lastVictoryDispatch = now;
+        try {
+          window.dispatchEvent(new CustomEvent('turminha:gameVictory'));
+        } catch (_) {}
+      }
+    }
+    this._playFanfareAudio();
+  }
+
+  _playFanfareAudio() {
+    if (this.muted) return;
+    this.init();
+    if (!this.ctx) return;
+
+    try {
+      const melody = [
+        { f: 523.25, d: 0.12 }, // Do
+        { f: 659.25, d: 0.12 }, // Mi
+        { f: 783.99, d: 0.12 }, // Sol
+        { f: 1046.50, d: 0.35 } // Do agudo
+      ];
+
+      let time = this.ctx.currentTime;
+      melody.forEach(note => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(note.f, time);
+
+        gain.gain.setValueAtTime(0.2, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + note.d);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(time);
+        osc.stop(time + note.d);
+        time += note.d + 0.04;
+      });
+    } catch (_) {}
   }
 
   // Toque suave ao virar carta ou clicar em botão
@@ -141,41 +189,6 @@ class SoundService {
 
       osc.start();
       osc.stop(this.ctx.currentTime + 0.15);
-    } catch (_) {}
-  }
-
-  // Fanfarra festiva de vitória ao completar o jogo
-  playFanfare() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
-
-    try {
-      const melody = [
-        { f: 523.25, d: 0.12 }, // Do
-        { f: 659.25, d: 0.12 }, // Mi
-        { f: 783.99, d: 0.12 }, // Sol
-        { f: 1046.50, d: 0.35 } // Do agudo
-      ];
-
-      let time = this.ctx.currentTime;
-      melody.forEach(note => {
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(note.f, time);
-
-        gain.gain.setValueAtTime(0.2, time);
-        gain.gain.exponentialRampToValueAtTime(0.001, time + note.d);
-
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-
-        osc.start(time);
-        osc.stop(time + note.d);
-        time += note.d + 0.04;
-      });
     } catch (_) {}
   }
 

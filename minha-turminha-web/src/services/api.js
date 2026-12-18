@@ -1,16 +1,39 @@
-// Client API Service com Isolamento por Dispositivo (X-Device-Id) e Fallback Offline Local
+// Client API Service com Local-First Instantâneo, Isolamento por Dispositivo (X-Device-Id) e Timeouts Seguros
+
+export const APP_VERSION = '1.0.8';
 
 const isCapacitorNative =
   typeof window !== 'undefined' &&
   (window.location.protocol === 'capacitor:' ||
     (window.location.hostname === 'localhost' && !window.location.port));
 
-const API_BASE_URL =
+export const API_BASE_URL =
   import.meta.env.VITE_API_URL ||
   (isCapacitorNative ? 'https://minhaturminha.luizodonel.cloud/api' : '/api');
 export const BACKEND_URL = API_BASE_URL.replace(/\/api\/?$/, '');
 
 const DEVICE_ID_STORAGE_KEY = 'turminha_device_id';
+
+// Fetch compatível com todos os Android WebViews (não depende de AbortSignal.timeout)
+export async function fetchWithTimeout(url, options = {}, timeoutMs = 3500) {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  let timerId = null;
+  if (controller) {
+    timerId = setTimeout(() => {
+      try {
+        controller.abort();
+      } catch (_) {}
+    }, timeoutMs);
+  }
+  try {
+    return await fetch(url, {
+      ...options,
+      ...(controller ? { signal: controller.signal } : {})
+    });
+  } finally {
+    if (timerId) clearTimeout(timerId);
+  }
+}
 
 // Gera ou recupera o identificador único e exclusivo deste aparelho/usuário
 export function getDeviceId() {
@@ -35,7 +58,7 @@ export function setDeviceId(newDeviceId) {
   return true;
 }
 
-function getDeviceHeaders(extraHeaders = {}) {
+export function getDeviceHeaders(extraHeaders = {}) {
   return {
     'X-Device-Id': getDeviceId(),
     ...extraHeaders
@@ -54,8 +77,15 @@ function getLocalProKey() {
   return `turminha_pro_${getDeviceId()}`;
 }
 
-// Os 4 jogos gratuitos liberados para todos os usuários
-export const FREE_GAME_IDS = ['memoria', 'quem-e-quem', 'raspe-descubra', 'bolhas'];
+// 6 jogos gratuitos cobrindo Percepção, Agilidade, Quebra-Cabeça e Alfabetização!
+export const FREE_GAME_IDS = [
+  'memoria',
+  'quem-e-quem',
+  'quebra-cabeca',
+  'raspe-descubra',
+  'bolhas',
+  'adivinhe-letra'
+];
 export const PRO_PRICE_LABEL = 'R$ 9,90';
 
 // Mapeamento automático das fotos reais antigas (Unsplash) para os novos personagens cartoon 3D
@@ -108,10 +138,18 @@ export function normalizeFoto(foto) {
   if (!foto) return foto;
   const rawThumb = foto.urlThumb || foto.urlOriginal;
   const rawOrig = foto.urlOriginal || foto.urlThumb;
+  const normalizedThumb = getFullMediaUrl(rawThumb, foto.rotulo);
+  const normalizedOrig = getFullMediaUrl(rawOrig, foto.rotulo);
+  const inferredDemo =
+    Boolean(foto.isDemo) ||
+    normalizedThumb.startsWith('/demo/') ||
+    normalizedOrig.startsWith('/demo/');
+
   return {
     ...foto,
-    urlThumb: getFullMediaUrl(rawThumb, foto.rotulo),
-    urlOriginal: getFullMediaUrl(rawOrig, foto.rotulo)
+    isDemo: inferredDemo,
+    urlThumb: normalizedThumb,
+    urlOriginal: normalizedOrig
   };
 }
 
@@ -127,62 +165,143 @@ export const INITIAL_DEMO_PHOTOS = [
 ];
 
 export const api = {
-  // Lista apenas as crianças vinculadas a este dispositivo
+  // Leitura síncrona imediata (0ms) do cache local para arranque instantâneo
+  getCachedCriancas() {
+    try {
+      const local = localStorage.getItem(getLocalChildrenKey());
+      if (local) {
+        const parsed = JSON.parse(local);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (_) {}
+    return [];
+  },
+
+  getCachedProStatus() {
+    try {
+      return localStorage.getItem(getLocalProKey()) === 'true';
+    } catch (_) {
+      return false;
+    }
+  },
+
+  // Garante um perfil inicial local para a criança já entrar brincando sem barreira obrigatória
+  ensureInstantLocalChild() {
+    const cached = this.getCachedCriancas();
+    if (cached.length > 0) {
+      return { child: cached[0], wasCreatedNow: false };
+    }
+    const deviceId = getDeviceId();
+    const defaultChild = {
+      id: Date.now(),
+      nome: 'Amiguinho',
+      idade: 4,
+      avatarUrl: '🦁',
+      deviceId,
+      totalFotos: 0,
+      isDefaultProfile: true
+    };
+    try {
+      localStorage.setItem(getLocalChildrenKey(), JSON.stringify([defaultChild]));
+    } catch (_) {}
+    return { child: defaultChild, wasCreatedNow: true };
+  },
+
+  // Atualiza nome/avatar localmente (instantâneo) e tenta sincronizar se já existir no servidor
+  updateLocalChild(childId, updates = {}) {
+    const current = this.getCachedCriancas();
+    let updatedChild = null;
+    const next = current.map((c) => {
+      if (c.id === childId) {
+        updatedChild = { ...c, ...updates };
+        return updatedChild;
+      }
+      return c;
+    });
+    if (updatedChild) {
+      try {
+        localStorage.setItem(getLocalChildrenKey(), JSON.stringify(next));
+      } catch (_) {}
+    }
+    return updatedChild;
+  },
+
+  // Verifica rapidamente se a criança já possui pelo menos 1 foto real da família cadastrada
+  hasRealPhotosCached(criancaId) {
+    if (!criancaId) return false;
+    try {
+      const local = localStorage.getItem(getLocalPhotosKey(criancaId));
+      if (!local) return false;
+      const parsed = JSON.parse(local);
+      if (!Array.isArray(parsed)) return false;
+      return parsed.some((f) => {
+        const norm = normalizeFoto(f);
+        return norm && !norm.isDemo;
+      });
+    } catch (_) {
+      return false;
+    }
+  },
+
+  // Lista apenas as crianças vinculadas a este dispositivo (com fallback local)
   async getCriancas() {
     const deviceId = getDeviceId();
     try {
-      const res = await fetch(`${API_BASE_URL}/criancas?deviceId=${encodeURIComponent(deviceId)}`, {
-        headers: getDeviceHeaders(),
-        signal: AbortSignal.timeout(4000)
-      });
+      const res = await fetchWithTimeout(
+        `${API_BASE_URL}/criancas?deviceId=${encodeURIComponent(deviceId)}`,
+        { headers: getDeviceHeaders() },
+        3500
+      );
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data)) {
+        if (Array.isArray(data) && data.length > 0) {
           localStorage.setItem(getLocalChildrenKey(), JSON.stringify(data));
           return data;
         }
       }
     } catch (_) {}
 
-    // Fallback Local isolado por dispositivo
-    const local = localStorage.getItem(getLocalChildrenKey());
-    if (local) {
-      try {
-        const parsed = JSON.parse(local);
-        if (Array.isArray(parsed)) return parsed;
-      } catch (_) {}
-    }
-    return [];
+    return this.getCachedCriancas();
   },
 
-  // Cria uma nova criança vinculada a este dispositivo
+  // Cria uma nova criança vinculada a este dispositivo (com timeout seguro de 3.5s)
   async createCrianca(crianca) {
     const deviceId = getDeviceId();
+    const payload = {
+      nome: crianca.nome,
+      idade: crianca.idade || 4,
+      avatarUrl: crianca.avatarUrl || '🦁'
+    };
+
     try {
-      const res = await fetch(`${API_BASE_URL}/criancas?deviceId=${encodeURIComponent(deviceId)}`, {
-        method: 'POST',
-        headers: getDeviceHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify(crianca)
-      });
+      const res = await fetchWithTimeout(
+        `${API_BASE_URL}/criancas?deviceId=${encodeURIComponent(deviceId)}`,
+        {
+          method: 'POST',
+          headers: getDeviceHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify(payload)
+        },
+        3500
+      );
       if (res.ok) {
         const created = await res.json();
-        const current = JSON.parse(localStorage.getItem(getLocalChildrenKey()) || '[]');
+        const current = this.getCachedCriancas().filter((c) => !c.isDefaultProfile);
         localStorage.setItem(getLocalChildrenKey(), JSON.stringify([...current, created]));
         return created;
       }
     } catch (_) {}
 
-    // Fallback Local
-    const current = await this.getCriancas();
+    // Fallback Local imediato (nunca trava o usuário)
+    const current = this.getCachedCriancas().filter((c) => !c.isDefaultProfile);
     const nova = {
-      ...crianca,
+      ...payload,
       id: Date.now(),
       deviceId,
       totalFotos: 0,
-      avatarUrl: crianca.avatarUrl || '🦁'
+      isDefaultProfile: false
     };
-    current.push(nova);
-    localStorage.setItem(getLocalChildrenKey(), JSON.stringify(current));
+    const next = [...current, nova];
+    localStorage.setItem(getLocalChildrenKey(), JSON.stringify(next));
     return nova;
   },
 
@@ -190,13 +309,17 @@ export const api = {
   async deleteCrianca(criancaId) {
     const deviceId = getDeviceId();
     try {
-      await fetch(`${API_BASE_URL}/criancas/${criancaId}?deviceId=${encodeURIComponent(deviceId)}`, {
-        method: 'DELETE',
-        headers: getDeviceHeaders()
-      });
+      await fetchWithTimeout(
+        `${API_BASE_URL}/criancas/${criancaId}?deviceId=${encodeURIComponent(deviceId)}`,
+        {
+          method: 'DELETE',
+          headers: getDeviceHeaders()
+        },
+        3000
+      );
     } catch (_) {}
 
-    const current = JSON.parse(localStorage.getItem(getLocalChildrenKey()) || '[]');
+    const current = this.getCachedCriancas();
     const filtradas = current.filter(c => c.id !== criancaId);
     localStorage.setItem(getLocalChildrenKey(), JSON.stringify(filtradas));
     localStorage.removeItem(getLocalPhotosKey(criancaId));
@@ -209,14 +332,19 @@ export const api = {
     }
     const deviceId = getDeviceId();
     try {
-      const res = await fetch(`${API_BASE_URL}/criancas/${criancaId}/fotos?deviceId=${encodeURIComponent(deviceId)}`, {
-        headers: getDeviceHeaders(),
-        signal: AbortSignal.timeout(4000)
-      });
+      const res = await fetchWithTimeout(
+        `${API_BASE_URL}/criancas/${criancaId}/fotos?deviceId=${encodeURIComponent(deviceId)}`,
+        { headers: getDeviceHeaders() },
+        3500
+      );
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {
-          return data.map(normalizeFoto);
+          const normalized = data.map(normalizeFoto);
+          try {
+            localStorage.setItem(getLocalPhotosKey(criancaId), JSON.stringify(normalized));
+          } catch (_) {}
+          return normalized;
         }
       }
     } catch (_) {}
@@ -226,7 +354,7 @@ export const api = {
     if (local) {
       try {
         const parsed = JSON.parse(local);
-        if (Array.isArray(parsed)) {
+        if (Array.isArray(parsed) && parsed.length > 0) {
           const hasLegacy = parsed.some(
             f => (f?.urlThumb || '').includes('images.unsplash.com') || (f?.urlOriginal || '').includes('images.unsplash.com')
           );
@@ -251,14 +379,25 @@ export const api = {
       formData.append('categoria', categoria);
       formData.append('arquivo', file);
 
-      const res = await fetch(`${API_BASE_URL}/criancas/${criancaId}/fotos?deviceId=${encodeURIComponent(deviceId)}`, {
-        method: 'POST',
-        headers: getDeviceHeaders(),
-        body: formData
-      });
+      const res = await fetchWithTimeout(
+        `${API_BASE_URL}/criancas/${criancaId}/fotos?deviceId=${encodeURIComponent(deviceId)}`,
+        {
+          method: 'POST',
+          headers: getDeviceHeaders(),
+          body: formData
+        },
+        10000
+      );
       if (res.ok) {
         const data = await res.json();
-        return normalizeFoto(data);
+        const normalized = normalizeFoto(data);
+        try {
+          const current = JSON.parse(localStorage.getItem(getLocalPhotosKey(criancaId)) || '[]');
+          const semDemo = current.filter(f => !f.isDemo);
+          semDemo.unshift(normalized);
+          localStorage.setItem(getLocalPhotosKey(criancaId), JSON.stringify(semDemo));
+        } catch (_) {}
+        return normalized;
       } else {
         const errText = await res.text();
         console.warn(`[API] Upload falhou no backend (HTTP ${res.status}): ${errText}`);
@@ -267,7 +406,7 @@ export const api = {
       console.warn(`[API] Falha de conexão com o backend ao enviar foto: ${err.message}`);
     }
 
-    // Fallback Local (Base64 para rodar direto no navegador offline)
+    // Fallback Local (Base64 para rodar direto offline)
     return new Promise((resolve) => {
       const reader = new FileReader();
       reader.onload = (e) => {
@@ -278,6 +417,7 @@ export const api = {
           id: Date.now(),
           rotulo: rotulo || 'Amigo',
           categoria: categoria || 'FAMILIA',
+          isDemo: false,
           urlOriginal: base64,
           urlThumb: base64
         };
@@ -293,10 +433,14 @@ export const api = {
   async deleteFoto(criancaId, fotoId) {
     const deviceId = getDeviceId();
     try {
-      await fetch(`${API_BASE_URL}/fotos/${fotoId}?deviceId=${encodeURIComponent(deviceId)}`, {
-        method: 'DELETE',
-        headers: getDeviceHeaders()
-      });
+      await fetchWithTimeout(
+        `${API_BASE_URL}/fotos/${fotoId}?deviceId=${encodeURIComponent(deviceId)}`,
+        {
+          method: 'DELETE',
+          headers: getDeviceHeaders()
+        },
+        3000
+      );
     } catch (_) {}
 
     const current = JSON.parse(localStorage.getItem(getLocalPhotosKey(criancaId)) || '[]');
@@ -311,16 +455,14 @@ export const api = {
   },
 
   // Configura tabuleiro do Jogo da Memória
-  async getJogoMemoriaSetup(criancaId, pares = 6) {
+  async getJogoMemoriaSetup(criancaId, pares = 4) {
     const deviceId = getDeviceId();
     if (criancaId) {
       try {
-        const res = await fetch(
+        const res = await fetchWithTimeout(
           `${API_BASE_URL}/jogos/memoria/setup?criancaId=${criancaId}&pares=${pares}&deviceId=${encodeURIComponent(deviceId)}`,
-          {
-            headers: getDeviceHeaders(),
-            signal: AbortSignal.timeout(4000)
-          }
+          { headers: getDeviceHeaders() },
+          2500
         );
         if (res.ok) {
           const setup = await res.json();
@@ -380,11 +522,15 @@ export const api = {
     if (!partida?.criancaId) return;
     const deviceId = getDeviceId();
     try {
-      await fetch(`${API_BASE_URL}/jogos/partida?deviceId=${encodeURIComponent(deviceId)}`, {
-        method: 'POST',
-        headers: getDeviceHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify(partida)
-      });
+      await fetchWithTimeout(
+        `${API_BASE_URL}/jogos/partida?deviceId=${encodeURIComponent(deviceId)}`,
+        {
+          method: 'POST',
+          headers: getDeviceHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify(partida)
+        },
+        3000
+      );
     } catch (_) {}
   },
 
@@ -392,10 +538,11 @@ export const api = {
   async getLicencaStatus() {
     const deviceId = getDeviceId();
     try {
-      const res = await fetch(`${API_BASE_URL}/licenca?deviceId=${encodeURIComponent(deviceId)}`, {
-        headers: getDeviceHeaders(),
-        signal: AbortSignal.timeout(4000)
-      });
+      const res = await fetchWithTimeout(
+        `${API_BASE_URL}/licenca?deviceId=${encodeURIComponent(deviceId)}`,
+        { headers: getDeviceHeaders() },
+        3500
+      );
       if (res.ok) {
         const data = await res.json();
         if (data && typeof data.isPro === 'boolean') {
@@ -407,7 +554,7 @@ export const api = {
       }
     } catch (_) {}
 
-    return localStorage.getItem(getLocalProKey()) === 'true';
+    return this.getCachedProStatus();
   },
 
   // Ativa o acesso PRO Vitalício (R$ 9,90) para este dispositivo
@@ -415,11 +562,15 @@ export const api = {
     const deviceId = getDeviceId();
     localStorage.setItem(getLocalProKey(), 'true');
     try {
-      const res = await fetch(`${API_BASE_URL}/licenca/ativar?deviceId=${encodeURIComponent(deviceId)}`, {
-        method: 'POST',
-        headers: getDeviceHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ purchaseToken })
-      });
+      const res = await fetchWithTimeout(
+        `${API_BASE_URL}/licenca/ativar?deviceId=${encodeURIComponent(deviceId)}`,
+        {
+          method: 'POST',
+          headers: getDeviceHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ purchaseToken })
+        },
+        4000
+      );
       if (res.ok) {
         return true;
       }

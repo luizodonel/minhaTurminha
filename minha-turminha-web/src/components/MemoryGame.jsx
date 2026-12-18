@@ -4,7 +4,7 @@ import { ArrowLeft, RotateCcw, Trophy, Sparkles, Star } from 'lucide-react';
 import { api } from '../services/api';
 import { soundService } from '../services/soundService';
 
-export function MemoryGame({ currentChild, difficulty, onBack }) {
+export function MemoryGame({ currentChild, difficulty, onDifficultyChange, onBack }) {
   const [cards, setCards] = useState([]);
   const [flipped, setFlipped] = useState([]); // índices virados no momento
   const [matched, setMatched] = useState([]); // parIds já combinados
@@ -292,17 +292,44 @@ export function MemoryGame({ currentChild, difficulty, onBack }) {
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
+            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+              {difficulty < 8 && onDifficultyChange && (
+                <button
+                  onClick={() => {
+                    soundService.playSparkle();
+                    const nextLevel = difficulty <= 4 ? 6 : 8;
+                    onDifficultyChange(nextLevel);
+                  }}
+                  className="kid-btn"
+                  style={{ background: '#10b981', color: '#fff', padding: '0.85rem 1.5rem', fontSize: '1.02rem' }}
+                >
+                  <Sparkles size={20} />
+                  <span>Próximo Nível ({difficulty <= 4 ? '6 Pares' : '8 Pares'}) 🚀</span>
+                </button>
+              )}
+
               <button
                 onClick={() => {
                   soundService.playPop();
                   initGame();
                 }}
                 className="kid-btn"
-                style={{ background: '#ea580c', color: '#fff', padding: '0.85rem 1.75rem', fontSize: '1.1rem' }}
+                style={{ background: '#ea580c', color: '#fff', padding: '0.85rem 1.5rem', fontSize: '1.02rem' }}
               >
-                <RotateCcw size={22} />
+                <RotateCcw size={20} />
                 <span>Jogar de Novo</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  soundService.playPop();
+                  onBack();
+                }}
+                className="kid-btn"
+                style={{ background: '#f1f5f9', color: '#475569', padding: '0.85rem 1.35rem', fontSize: '0.98rem' }}
+              >
+                <ArrowLeft size={19} />
+                <span>Outros Jogos</span>
               </button>
             </div>
           </div>
